@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Home, FileText, Megaphone, BarChart3, Wrench, ChevronDown } from 'lucide-react'
+import { Home, FileText, Megaphone, Truck, BarChart3, Wrench, ChevronDown } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 const eTrackingItems = [
@@ -68,6 +68,18 @@ export default function NavBar() {
           </Link>
         </li>
         )}
+
+        <li>
+          <Link
+            to="/on-demand-delivery"
+            className={`flex items-center gap-2 px-5 py-3 hover:bg-slate-700 transition-colors ${
+              location.pathname === '/on-demand-delivery' ? 'bg-slate-700' : ''
+            }`}
+          >
+            <Truck size={18} />
+            On-Demand Delivery
+          </Link>
+        </li>
 
         {/* eTracking dropdown */}
         <li className="group relative">

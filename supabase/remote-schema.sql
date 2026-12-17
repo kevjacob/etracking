@@ -130,6 +130,25 @@ create table if not exists public.delivery_orders (
   created_at timestamptz default now()
 );
 
+-- On-Demand Delivery (shared with mobile app)
+create table if not exists public.on_demand_deliveries (
+  id uuid primary key default gen_random_uuid(),
+  job_no text not null default '',
+  customer_name text not null default '',
+  contact_phone text not null default '',
+  pickup_address text not null default '',
+  dropoff_address text not null default '',
+  requested_date date,
+  requested_slot text not null default '',
+  status text not null default 'Requested',
+  status_updated_at timestamptz not null default now(),
+  assigned_driver_id uuid references public.employees(id),
+  remark text not null default '',
+  created_by text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- App users (for mobile login)
 create table if not exists public.app_users (
   id uuid primary key default gen_random_uuid(),
@@ -182,6 +201,10 @@ create policy "Allow anon select grn" on public.grn for select to anon using (tr
 
 drop policy if exists "Allow anon select delivery_orders" on public.delivery_orders;
 create policy "Allow anon select delivery_orders" on public.delivery_orders for select to anon using (true);
+
+drop policy if exists "Allow all for anon" on public.on_demand_deliveries;
+create policy "Allow all for anon"
+  on public.on_demand_deliveries for all to anon using (true) with check (true);
 
 drop policy if exists "Allow anon select announcements" on public.announcements;
 create policy "Allow anon select announcements" on public.announcements for select to anon using (true);

@@ -134,6 +134,7 @@ const TABLES = [
   'grn',
   'grc',
   'delivery_orders',
+  'on_demand_deliveries',
   'keg_outlets',
   'keg_movements',
   'keg_stock_entries',

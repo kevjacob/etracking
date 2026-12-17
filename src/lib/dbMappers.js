@@ -56,6 +56,16 @@ const SNAKE_MAP = {
   entryType: 'entry_type',
   returnTo: 'return_to',
   referenceNo: 'reference_no',
+  jobNo: 'job_no',
+  customerName: 'customer_name',
+  contactPhone: 'contact_phone',
+  pickupAddress: 'pickup_address',
+  dropoffAddress: 'dropoff_address',
+  requestedDate: 'requested_date',
+  requestedSlot: 'requested_slot',
+  createdBy: 'created_by',
+  updatedAt: 'updated_at',
+  dmrDsrName: 'dmr_dsr_name',
 }
 
 const CAMEL_MAP = {}
@@ -73,6 +83,7 @@ const DATE_COLUMNS = new Set([
   'idt_date',
   'delivery_order_date',
   'entry_date',
+  'requested_date',
 ])
 
 function toSnakeCase(obj) {

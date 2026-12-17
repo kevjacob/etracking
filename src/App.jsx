@@ -5,6 +5,7 @@ import Home from './pages/Home'
 import LoginPage from './pages/LoginPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 import AnnouncementPage from './pages/AnnouncementPage'
+import OnDemandDeliveryPage from './pages/OnDemandDeliveryPage'
 import EmployeeMaintenancePage from './pages/EmployeeMaintenancePage'
 import WarehouseMaintenancePage from './pages/WarehouseMaintenancePage'
 import AccountManagementPage from './pages/AccountManagementPage'
@@ -30,6 +31,7 @@ export default function App() {
       <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route index element={<Home />} />
         <Route path="announcement" element={<AnnouncementPage />} />
+        <Route path="on-demand-delivery" element={<OnDemandDeliveryPage />} />
         <Route path="maintenance/employee" element={<EmployeeMaintenancePage />} />
         <Route path="maintenance/warehouse" element={<WarehouseMaintenancePage />} />
         <Route path="maintenance/account-management" element={<AccountManagementPage />} />
