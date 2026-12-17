@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, Trash2, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useRealtimeTable } from '../hooks/useRealtimeTable'
 import { isSupabaseConfigured } from '../supabaseClient'
@@ -267,22 +267,6 @@ export default function OnDemandDeliveryPage() {
     }
   }
 
-  const handleDelete = async () => {
-    if (!detail) return
-    if (!window.confirm(`Delete request for ${detail.customerName || detail.jobNo}?`)) return
-    setDetailSaving(true)
-    setDetailError('')
-    try {
-      await deleteOnDemandDelivery(detail.id)
-      setJobs((prev) => prev.filter((r) => r.id !== detail.id))
-      setDetail(null)
-    } catch (err) {
-      setDetailError(err.message || 'Could not delete request.')
-    } finally {
-      setDetailSaving(false)
-    }
-  }
-
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -543,11 +527,11 @@ export default function OnDemandDeliveryPage() {
                 type="button"
                 disabled={detailSaving}
                 onClick={handleAccept}
-                className={`px-4 py-2 rounded-lg text-sm font-medium ${
+                className={`px-4 py-2 rounded-lg text-sm font-medium border disabled:opacity-50 ${
                   detail.status === 'Accepted'
-                    ? 'bg-green-700 text-white'
-                    : 'bg-green-600 text-white hover:bg-green-500'
-                } disabled:opacity-50`}
+                    ? 'bg-slate-800 text-white border-slate-800'
+                    : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50'
+                }`}
               >
                 Accept
               </button>
@@ -555,7 +539,7 @@ export default function OnDemandDeliveryPage() {
                 type="button"
                 disabled={detailSaving}
                 onClick={openDefer}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-amber-500 text-white hover:bg-amber-400 disabled:opacity-50"
+                className="px-4 py-2 rounded-lg text-sm font-medium border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-50"
               >
                 Defer
               </button>
@@ -563,22 +547,11 @@ export default function OnDemandDeliveryPage() {
                 type="button"
                 disabled={detailSaving}
                 onClick={handleReject}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-500 disabled:opacity-50"
+                className="px-4 py-2 rounded-lg text-sm font-medium border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-50"
               >
                 Reject
               </button>
             </div>
-            {user ? (
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={detailSaving}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 disabled:opacity-50"
-              >
-                <Trash2 size={16} />
-                Delete request
-              </button>
-            ) : null}
             {detailError && <p className="mt-3 text-sm text-red-600">{detailError}</p>}
             {detailSaving && <p className="mt-2 text-sm text-slate-500">Saving…</p>}
           </div>
@@ -630,7 +603,7 @@ export default function OnDemandDeliveryPage() {
                 type="button"
                 onClick={confirmDefer}
                 disabled={detailSaving || !deferDate}
-                className="px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-400 disabled:opacity-50"
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-50"
               >
                 {detailSaving ? 'Saving…' : 'Move date'}
               </button>
