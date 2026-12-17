@@ -66,6 +66,7 @@ const SNAKE_MAP = {
   createdBy: 'created_by',
   updatedAt: 'updated_at',
   dmrDsrName: 'dmr_dsr_name',
+  estimatedPallets: 'estimated_pallets',
 }
 
 const CAMEL_MAP = {}

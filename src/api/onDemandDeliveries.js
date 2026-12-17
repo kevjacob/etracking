@@ -7,15 +7,36 @@ import { fetchAllRows } from '../lib/fetchAllRows'
 
 const STORAGE_KEY = 'etracking_on_demand_deliveries'
 
-export const ON_DEMAND_STATUSES = ['Requested', 'Assigned', 'In Progress', 'Delivered', 'Cancelled']
-export const ON_DEMAND_SLOTS = ['Morning', 'Afternoon']
+export const ON_DEMAND_STATUSES = ['Requested', 'Accepted', 'Assigned', 'In Progress', 'Delivered', 'Cancelled']
 export const ON_DEMAND_MAX_VEHICLES_PER_DAY = 4
-export const ON_DEMAND_VEHICLES = [
+export const ON_DEMAND_MAX_PALLETS = 8
+export const WEEKDAY_VEHICLES = [
   { id: 'Lorry Tai Say A', label: 'Lorry Tai Say A - 8 pallet' },
   { id: 'Lorry Tai Say B', label: 'Lorry Tai Say B - 8 pallet' },
   { id: 'Lorry Alvin A', label: 'Lorry Alvin A - 8 pallet' },
   { id: 'Lorry Alvin B', label: 'Lorry Alvin B - 8 pallet' },
 ]
+export const SUNDAY_VEHICLES = [
+  { id: 'Lorry Tai Say A', label: 'Lorry Tai Say A - 8 pallet' },
+  { id: 'Lorry Tai Say B', label: 'Lorry Tai Say B - 8 pallet' },
+  { id: 'Tai Say Lorry C', label: 'Tai Say Lorry C - 6 pallet' },
+  { id: 'Tai Say Lorry D', label: 'Tai Say Lorry D - 6 pallet' },
+]
+export const ON_DEMAND_VEHICLES = [
+  ...WEEKDAY_VEHICLES,
+  { id: 'Tai Say Lorry C', label: 'Tai Say Lorry C - 6 pallet' },
+  { id: 'Tai Say Lorry D', label: 'Tai Say Lorry D - 6 pallet' },
+]
+
+export function isSunday(dateKey) {
+  if (!dateKey) return false
+  const d = new Date(`${String(dateKey).slice(0, 10)}T00:00:00`)
+  return !Number.isNaN(d.getTime()) && d.getDay() === 0
+}
+
+export function vehiclesForDate(dateKey) {
+  return isSunday(dateKey) ? SUNDAY_VEHICLES : WEEKDAY_VEHICLES
+}
 
 export function knownVehicle(value) {
   const v = String(value || '').trim()
@@ -33,16 +54,62 @@ export function bookedVehiclesForDate(jobs, dateKey) {
     const vehicle = knownVehicle(job.vehicle) || knownVehicle(job.pickupAddress)
     if (vehicle) seen.add(vehicle)
   }
-  return ON_DEMAND_VEHICLES.map((v) => v.id).filter((id) => seen.has(id))
+  return vehiclesForDate(dateKey).map((v) => v.id).filter((id) => seen.has(id))
 }
 
 export function availableVehiclesForDate(jobs, dateKey) {
   const booked = new Set(bookedVehiclesForDate(jobs, dateKey))
-  return ON_DEMAND_VEHICLES.filter((v) => !booked.has(v.id))
+  return vehiclesForDate(dateKey).filter((v) => !booked.has(v.id))
 }
 
 export function isDateFullyBooked(jobs, dateKey) {
   return bookedVehiclesForDate(jobs, dateKey).length >= ON_DEMAND_MAX_VEHICLES_PER_DAY
+}
+
+export function jobsForDate(jobs, dateKey) {
+  return (jobs || []).filter(
+    (job) => job.status !== 'Cancelled' && String(job.requestedDate || '').slice(0, 10) === dateKey
+  )
+}
+
+function addDays(dateKey, n) {
+  const d = new Date(`${String(dateKey).slice(0, 10)}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return ''
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export function isVehicleFreeOnDate(jobs, dateKey, vehicle, exceptJobId) {
+  const v = knownVehicle(vehicle)
+  if (!dateKey || !v) return false
+  if (!vehiclesForDate(dateKey).some((item) => item.id === v)) return false
+  const others = (jobs || []).filter((job) => job.id !== exceptJobId)
+  if (bookedVehiclesForDate(others, dateKey).includes(v)) return false
+  if (isDateFullyBooked(others, dateKey)) return false
+  return true
+}
+
+/** Upcoming dates where this lorry is free (skips the job's current date). */
+export function nextFreeDatesForVehicle(jobs, vehicle, exceptJobId, currentDate, limit = 21) {
+  const start = todayDateStr()
+  const current = String(currentDate || '').slice(0, 10)
+  const dates = []
+  for (let i = 0; i <= 120 && dates.length < limit; i += 1) {
+    const key = addDays(start, i)
+    if (!key || key === current) continue
+    if (isVehicleFreeOnDate(jobs, key, vehicle, exceptJobId)) dates.push(key)
+  }
+  return dates
+}
+
+export function parsePalletInput(raw) {
+  const trimmed = String(raw ?? '').trim()
+  if (!trimmed) return { value: null, error: null }
+  if (!/^\d+$/.test(trimmed)) return { value: null, error: 'Enter a number from 1 to 8.' }
+  const n = Number(trimmed)
+  if (n < 1) return { value: null, error: 'Enter a number from 1 to 8.' }
+  if (n > ON_DEMAND_MAX_PALLETS) return { value: null, error: 'Maximum 8 pallet only.' }
+  return { value: n, error: null }
 }
 
 function generateId() {
@@ -111,7 +178,8 @@ export async function insertOnDemandDelivery(row) {
     pickupAddress: vehicle || row.pickupAddress || '',
     dropoffAddress: row.dropoffAddress || '',
     requestedDate: row.requestedDate || todayDateStr(),
-    requestedSlot: row.requestedSlot || '',
+    requestedSlot: row.estimatedPallets != null ? String(row.estimatedPallets) : row.requestedSlot || '',
+    estimatedPallets: row.estimatedPallets != null ? Number(row.estimatedPallets) : null,
     status: row.status || 'Requested',
     statusUpdatedAt: new Date().toISOString(),
     assignedDriverId: row.assignedDriverId || null,
@@ -124,6 +192,12 @@ export async function insertOnDemandDelivery(row) {
   if (isSupabaseConfigured()) {
     const existing = await fetchOnDemandDeliveries()
     const dateKey = String(payload.requestedDate || '').slice(0, 10)
+    if (payload.estimatedPallets != null && (payload.estimatedPallets < 1 || payload.estimatedPallets > ON_DEMAND_MAX_PALLETS)) {
+      throw new Error('Maximum 8 pallet only.')
+    }
+    if (vehicle && !vehiclesForDate(dateKey).some((v) => v.id === vehicle)) {
+      throw new Error('That vehicle is not available on the selected date.')
+    }
     if (isDateFullyBooked(existing, dateKey)) {
       throw new Error('Lorry fully booked on that day.')
     }
@@ -136,10 +210,11 @@ export async function insertOnDemandDelivery(row) {
       .select('*')
       .single()
     if (error) {
-      if (/vehicle|dmr_dsr_name|schema cache/i.test(error.message || '')) {
+      if (/vehicle|dmr_dsr_name|estimated_pallets|schema cache/i.test(error.message || '')) {
         const fallback = { ...payload }
         delete fallback.vehicle
         delete fallback.dmrDsrName
+        delete fallback.estimatedPallets
         const retry = await supabase
           .from('on_demand_deliveries')
           .insert(toSnakeCase(fallback))
@@ -171,6 +246,20 @@ export async function updateOnDemandDelivery(id, row) {
     }
   }
   if (patch.status) patch.statusUpdatedAt = new Date().toISOString()
+  if (Object.prototype.hasOwnProperty.call(row, 'requestedDate')) {
+    const existing = isSupabaseConfigured() ? await fetchOnDemandDeliveries() : loadLocal()
+    const current = existing.find((job) => job.id === id)
+    const dateKey = String(row.requestedDate || '').slice(0, 10)
+    const vehicle = knownVehicle(row.vehicle) || knownVehicle(current?.vehicle) || knownVehicle(current?.pickupAddress)
+    if (!dateKey) throw new Error('Choose a date.')
+    if (dateKey === String(current?.requestedDate || '').slice(0, 10)) {
+      throw new Error('Choose a different date.')
+    }
+    if (!isVehicleFreeOnDate(existing, dateKey, vehicle, id)) {
+      throw new Error('That date is not available, or that lorry is already taken.')
+    }
+    patch.requestedDate = dateKey
+  }
   if (isSupabaseConfigured()) {
     const { data, error } = await supabase
       .from('on_demand_deliveries')

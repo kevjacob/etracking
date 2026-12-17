@@ -20,6 +20,7 @@ create table if not exists public.on_demand_deliveries (
 
 alter table public.on_demand_deliveries add column if not exists vehicle text not null default '';
 alter table public.on_demand_deliveries add column if not exists dmr_dsr_name text not null default '';
+alter table public.on_demand_deliveries add column if not exists estimated_pallets integer;
 
 create index if not exists on_demand_deliveries_created_at_idx
   on public.on_demand_deliveries (created_at desc);
