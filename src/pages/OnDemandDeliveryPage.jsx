@@ -521,7 +521,6 @@ export default function OnDemandDeliveryPage() {
                 <dd className="text-slate-800">{detail.remark || '–'}</dd>
               </div>
             </dl>
-            <p className="text-sm font-semibold text-slate-700 mb-2">Decision</p>
             <div className="flex flex-wrap gap-2 mb-4">
               <button
                 type="button"
