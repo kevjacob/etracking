@@ -584,15 +584,6 @@ export default function OnDemandDeliveryPage() {
                 ))}
               </div>
             )}
-            <label className="block mb-3">
-              <span className="block text-sm font-medium text-slate-700 mb-1">Or choose a date</span>
-              <input
-                type="date"
-                value={deferDate}
-                onChange={(e) => setDeferDate(e.target.value)}
-                className="w-full py-2 px-3 border border-slate-300 rounded focus:ring-2 focus:ring-blue-900"
-              />
-            </label>
             {deferError && <p className="text-sm text-red-600 mb-3">{deferError}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setDeferOpen(false)} className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50">
